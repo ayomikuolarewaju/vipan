@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     return bad("Please confirm your commitment to the 8 weeks.");
 
   const url = process.env.APPS_SCRIPT_URL;
-  const secret = process.env.APPS_SCRIPT_Key;
+  const secret = process.env.APPS_SCRIPT_SECRET;
   if (!url || !secret) {
     console.error("Missing APPS_SCRIPT_URL or APPS_SCRIPT_SECRET");
     return NextResponse.json(
