@@ -1,5 +1,6 @@
 import Image from "next/image";
 import ApplicationForm from "./components/ApplicationForm";
+import CurrentYear from "./components/CurrentYear";
 
 // ─────────────────────────────────────────────────────────────
 // EDIT THESE when VIPAN announces application details.
@@ -462,7 +463,7 @@ export default function Home() {
           </div>
         </div>
         <p className="bg-black/10 py-3 text-center text-xs">
-          © {new Date().getFullYear()} VIPAN. All rights reserved.
+          © <CurrentYear /> VIPAN. All rights reserved.
         </p>
       </footer>
 
