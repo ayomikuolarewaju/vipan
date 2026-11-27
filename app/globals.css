@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Colours sampled from the VIPAN flyer */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: #f47321; /* flyer orange (banners, checkmarks, badge) */
+  --color-brand-dark: #dc5a0c; /* deeper orange (hover, footer gradient) */
+  --color-gold: #f6a81c; /* golden yellow (pills, rings, accents) */
+  --color-gold-light: #ffc83d; /* light gold (pill gradient start) */
+  --color-cocoa: #3a1c0b; /* heading dark brown */
+  --color-brown: #6f3b10; /* brown info strip */
+  --color-brown-dark: #5a2f0b;
+  --color-cream: #fff7ea; /* page wash */
+  --color-peach: #fde7d1; /* soft boxes */
+  --color-alert: #e0352b; /* "Important Note" red */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-cocoa);
+  font-family: var(--font-sans);
 }
