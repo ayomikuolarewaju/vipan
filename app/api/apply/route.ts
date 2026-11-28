@@ -1,27 +1,115 @@
 // Save as: app/api/apply/route.ts
+//
+// Validates the application and keeps a LOCAL record in data/applications.csv
+// (open it in Excel, or import it into Google Sheets: File → Import → Upload).
+// The applicant's details are then sent to VIPAN on WhatsApp by the form itself.
 import { NextResponse } from "next/server";
+import { promises as fs } from "fs";
+import path from "path";
+
+const FILE = path.join(process.cwd(), "data", "applications.csv");
+const HEADERS = [
+  "Timestamp",
+  "Full name",
+  "Phone",
+  "Email",
+  "Age",
+  "Community",
+  "Device",
+  "Reliable internet",
+  "Can attend onboarding",
+  "Committed to 8 weeks",
+  "Motivation",
+  "Status", // update by hand: Shortlisted / Selected / Waitlist …
+];
 
 const PHONE_RE = /^(?:\+?234|0)([789][01]\d{8})$/;
 const DEVICES = ["Smartphone", "Computer (laptop or desktop)", "Both"];
 const INTERNET = ["Yes", "Sometimes", "No"];
 const YES_NO = ["Yes", "No"];
 
-// Very small in-memory rate limit (per server instance). Good enough to
-// slow down casual spam; the honeypot and duplicate-phone check do the rest.
+/* ───── tiny in-memory rate limit (per server instance) ───── */
 const hits = new Map<string, number[]>();
 function tooMany(ip: string) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 5;
+  return recent.length > 8;
 }
 
-const clean = (v: unknown, max: number) =>
-  String(v ?? "").trim().slice(0, max);
+/* ───── CSV helpers ───── */
+function cell(v: unknown) {
+  let s = String(v ?? "").replace(/\r?\n/g, " ");
+  if (/^[=+\-@]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
+  return `"${s.replace(/"/g, '""')}"`;
+}
+// Keeps the leading 0 of phone numbers when opened in Excel / Sheets
+const phoneCell = (p: string) => `"=""${p}"""`;
+
+// Serialise writes so two submissions can't interleave
+let queue: Promise<unknown> = Promise.resolve();
+function enqueue<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function saveRow(r: {
+  fullName: string;
+  phone: string;
+  email: string;
+  age: number;
+  community: string;
+  device: string;
+  internet: string;
+  onboarding: string;
+  motivation: string;
+}): Promise<"saved" | "duplicate"> {
+  await fs.mkdir(path.dirname(FILE), { recursive: true });
+
+  let existing = "";
+  try {
+    existing = await fs.readFile(FILE, "utf8");
+  } catch {
+    /* first submission: file doesn't exist yet */
+  }
+
+  if (existing.includes(`=""${r.phone}""`)) return "duplicate";
+
+  const lines: string[] = [];
+  if (!existing) lines.push("\uFEFF" + HEADERS.map(cell).join(",")); // BOM = Excel reads UTF-8
+
+  const timestamp = new Date().toLocaleString("en-GB", {
+    timeZone: "Africa/Lagos",
+  });
+  lines.push(
+    [
+      cell(timestamp),
+      cell(r.fullName),
+      phoneCell(r.phone),
+      cell(r.email),
+      cell(r.age),
+      cell(r.community),
+      cell(r.device),
+      cell(r.internet),
+      cell(r.onboarding),
+      cell("Yes"),
+      cell(r.motivation),
+      cell("New"),
+    ].join(",")
+  );
+
+  await fs.appendFile(FILE, lines.join("\r\n") + "\r\n", "utf8");
+  return "saved";
+}
+
+const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (tooMany(ip)) {
     return NextResponse.json(
       { error: "Too many attempts. Please try again in a few minutes." },
@@ -29,14 +117,11 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: unknown;
+  let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
-  if (!isRecord(body)) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return bad("Invalid request.");
   }
 
   // Honeypot: pretend success so bots don't retry
@@ -50,7 +135,6 @@ export async function POST(req: Request) {
   const internet = clean(body.internet, 20);
   const onboarding = clean(body.onboarding, 10);
   const age = Number(body.age);
-
   const phoneMatch = clean(body.phone, 20)
     .replace(/[\s-]/g, "")
     .match(PHONE_RE);
@@ -63,86 +147,33 @@ export async function POST(req: Request) {
     return bad("Please enter a valid age.");
   if (community.length < 2) return bad("Please enter your area in Lagos.");
   if (!DEVICES.includes(device)) return bad("Please choose your device.");
-  if (!INTERNET.includes(internet)) return bad("Please answer the internet question.");
-  if (!YES_NO.includes(onboarding)) return bad("Please answer the onboarding question.");
+  if (!INTERNET.includes(internet))
+    return bad("Please answer the internet question.");
+  if (!YES_NO.includes(onboarding))
+    return bad("Please answer the onboarding question.");
   if (motivation.length < 20)
     return bad("Please tell us a bit more about why you want to join.");
-  if (body.commit !== "on" && body.commit !== true)
-    return bad("Please confirm your commitment to the 8 weeks.");
+  if (!body.commit) return bad("Please confirm your commitment to the 8 weeks.");
 
-  const url = process.env.APPS_SCRIPT_URL;
-  const secret = process.env.APPS_SCRIPT_Key;
-  if (!url || !secret) {
-    console.error("Missing APPS_SCRIPT_URL or APPS_SCRIPT_SECRET");
-    return NextResponse.json(
-      { error: "Applications are not available right now. Please try again later." },
-      { status: 500 }
-    );
-  }
-
+  // Bookkeeping must never stop someone from reaching WhatsApp, so a failed
+  // or duplicate save still returns ok (the WhatsApp message is the application).
   try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret,
+    const result = await enqueue(() =>
+      saveRow({
         fullName,
-        phone: "0" + phoneMatch[1], // normalised for duplicate checks
+        phone: "0" + phoneMatch[1], // normalised
         email,
         age,
         community,
         device,
         internet,
         onboarding,
-        committed: "Yes",
         motivation,
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(30_000),
-    });
-
-    const raw = await res.text();
-    let result: { status?: string; message?: string } | null = null;
-    try {
-      result = JSON.parse(raw);
-    } catch {
-      /* not JSON: usually a Google sign-in or error page */
-    }
-
-    if (result?.status === "duplicate") {
-      return NextResponse.json(
-        { error: "This phone number has already applied. We have your application." },
-        { status: 409 }
-      );
-    }
-    if (!res.ok || result?.status !== "ok") {
-      console.error(
-        "Apps Script rejected application:",
-        JSON.stringify({
-          httpStatus: res.status,
-          contentType: res.headers.get("content-type"),
-          appStatus: result?.status ?? "invalid-response",
-        })
-      );
-      return NextResponse.json(
-        { error: "We couldn't save your application. Please try again." },
-        { status: 502 }
-      );
-    }
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Apps Script request failed:", err);
-    return NextResponse.json(
-      { error: "We couldn't save your application. Please try again." },
-      { status: 502 }
+      })
     );
+    return NextResponse.json({ ok: true, duplicate: result === "duplicate" });
+  } catch (err) {
+    console.error("Could not write data/applications.csv:", err);
+    return NextResponse.json({ ok: true, saved: false });
   }
-}
-
-function bad(error: string) {
-  return NextResponse.json({ error }, { status: 400 });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

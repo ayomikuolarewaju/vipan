@@ -8,13 +8,7 @@ const field =
   "w-full rounded-xl border-2 border-gold/40 bg-white px-4 py-3 text-base outline-none transition placeholder:text-cocoa/40 focus:border-brand focus:ring-4 focus:ring-brand/15";
 const label = "mb-1.5 block text-sm font-bold";
 
-function Radio({
-  name,
-  options,
-}: {
-  name: string;
-  options: string[];
-}) {
+function Radio({ name, options }: { name: string; options: string[] }) {
   return (
     <div className="flex flex-wrap gap-3">
       {options.map((o) => (
@@ -36,9 +30,34 @@ function Radio({
   );
 }
 
-export default function ApplicationForm() {
+function buildWhatsAppUrl(number: string, d: Record<string, string>) {
+  const lines = [
+    "*NEW APPLICATION: VIPAN Digital Empowerment & Virtual Assistance Training*",
+    "",
+    `Name: ${d.fullName}`,
+    `Phone: ${d.phone}`,
+    `Email: ${d.email || "-"}`,
+    `Age: ${d.age}`,
+    `Area/Community: ${d.community}`,
+    `Device: ${d.device}`,
+    `Reliable internet: ${d.internet}`,
+    `Can attend onboarding in Alimosho: ${d.onboarding}`,
+    `Committed to all 8 weeks: Yes`,
+    "",
+    `Why I want to join:`,
+    d.motivation,
+  ];
+  return `https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+export default function ApplicationForm({
+  whatsappNumber,
+}: {
+  whatsappNumber: string;
+}) {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+  const [waUrl, setWaUrl] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -46,9 +65,13 @@ export default function ApplicationForm() {
     setStatus("submitting");
     setMessage("");
 
-    const data = Object.fromEntries(new FormData(form).entries());
+    const data = Object.fromEntries(new FormData(form).entries()) as Record<
+      string,
+      string
+    >;
 
     try {
+      // 1. Validate + keep a local record of the application
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,8 +84,13 @@ export default function ApplicationForm() {
         setMessage(json.error ?? "Something went wrong. Please try again.");
         return;
       }
+
+      // 2. Hand the details to WhatsApp, ready to send
+      const url = buildWhatsAppUrl(whatsappNumber, data);
       form.reset();
+      setWaUrl(url);
       setStatus("success");
+      window.location.assign(url);
     } catch {
       setStatus("error");
       setMessage("Network problem. Please check your connection and try again.");
@@ -75,11 +103,21 @@ export default function ApplicationForm() {
         <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-brand text-3xl text-white">
           ✓
         </div>
-        <h3 className="text-2xl font-extrabold">Application received!</h3>
+        <h3 className="text-2xl font-extrabold">One last step!</h3>
         <p className="mx-auto mt-3 max-w-md text-lg">
-          Thank you for applying. Only 20 participants will be selected for the
-          first cohort. We&apos;ll contact shortlisted applicants by phone or
-          WhatsApp.
+          WhatsApp should open with your application ready. Tap{" "}
+          <strong>Send</strong> to complete it. Your application is only
+          received once the message is sent.
+        </p>
+        <p className="mt-5 text-sm">
+          WhatsApp didn&apos;t open?{" "}
+          <a
+            href={waUrl}
+            className="font-bold text-brand underline underline-offset-2"
+          >
+            Tap here to open it again
+          </a>
+          .
         </p>
       </div>
     );
@@ -170,10 +208,11 @@ export default function ApplicationForm() {
         disabled={status === "submitting"}
         className="mt-8 w-full rounded-full bg-brand px-8 py-4 text-lg font-extrabold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {status === "submitting" ? "Submitting…" : "Submit Application"}
+        {status === "submitting" ? "Preparing…" : "Submit Application"}
       </button>
       <p className="mt-3 text-center text-sm text-cocoa/70">
-        Your details are used only for this programme.
+        After you submit, WhatsApp will open with your details. Tap Send to
+        complete your application.
       </p>
     </form>
   );

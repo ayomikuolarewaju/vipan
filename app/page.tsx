@@ -5,17 +5,12 @@ import CurrentYear from "./components/CurrentYear";
 // ─────────────────────────────────────────────────────────────
 // EDIT THESE when VIPAN announces application details.
 // ─────────────────────────────────────────────────────────────
-const APPLY_URL = ""; // application form link, e.g. "https://forms.gle/xxxx"
+const APPLY_URL = ""; // optional external application link, e.g. "https://forms.gle/xxxx"
 const FACEBOOK_URL = ""; // e.g. "https://facebook.com/vipan"
 
-// WhatsApp number: international format, digits only (no +, spaces, dashes).
-// Nigeria example: 08012345678 becomes "2348012345678"
-const WHATSAPP_NUMBER = "";
-const WHATSAPP_MESSAGE =
-  "Hello VIPAN, I'm interested in the free Digital Empowerment & Virtual Assistance Training Programme. Please share more details.";
-const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  WHATSAPP_MESSAGE
-)}`;
+// Number that receives applications on WhatsApp: international format,
+// digits only (no +, spaces, dashes). 08143337558 becomes "2348143337558"
+const WHATSAPP_NUMBER = "2348143337558";
 
 // Optional hero photo. Put the file in /public and set e.g. "/hero.jpg".
 // Leave empty to show the stats card instead.
@@ -134,28 +129,6 @@ function FreeBadge({ className = "" }: { className?: string }) {
   );
 }
 
-function WhatsAppIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M16.04 3C9.4 3 4 8.4 4 15.03c0 2.12.55 4.18 1.6 6L4 28l7.17-1.88a12 12 0 0 0 4.87 1.03h.01C22.68 27.15 28 21.75 28 15.12 28 8.4 22.68 3 16.04 3zm0 21.97h-.01a9.97 9.97 0 0 1-5.08-1.39l-.36-.22-4.26 1.12 1.14-4.15-.24-.38a9.93 9.93 0 0 1-1.53-5.3c0-5.5 4.5-9.97 10.03-9.97 5.52 0 10.01 4.47 10.01 9.97 0 5.5-4.5 9.97-10.03 9.97zm5.5-7.46c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.68.15-.2.3-.78.98-.95 1.18-.18.2-.35.22-.65.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.78-1.67-2.08-.18-.3-.02-.46.13-.6.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.68-1.64-.93-2.25-.24-.58-.5-.5-.68-.51h-.58c-.2 0-.53.08-.8.38-.28.3-1.05 1.02-1.05 2.5s1.08 2.9 1.23 3.1c.15.2 2.12 3.23 5.13 4.53.72.31 1.28.5 1.71.63.72.23 1.37.2 1.89.12.58-.09 1.78-.72 2.03-1.42.25-.7.25-1.3.18-1.42-.08-.13-.28-.2-.58-.35z" />
-    </svg>
-  );
-}
-
-function WhatsAppButton({ className = "" }: { className?: string }) {
-  return (
-    <a
-      href={WHATSAPP_HREF}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2.5 rounded-full bg-[#25D366] px-8 py-4 text-base font-bold text-white shadow-lg shadow-[#25D366]/30 transition hover:-translate-y-0.5 hover:bg-[#1ebe5b] ${className}`}
-    >
-      <WhatsAppIcon className="h-6 w-6" />
-      Chat with us on WhatsApp
-    </a>
-  );
-}
-
 /* ───────────── page ───────────── */
 
 export default function Home() {
@@ -181,14 +154,14 @@ export default function Home() {
             <a href="#learn" className="hover:text-brand">What You&apos;ll Learn</a>
             <a href="#who" className="hover:text-brand">Who Should Apply</a>
             <a
-              href="#apply"
+              href="#apply-form"
               className="rounded-full bg-brand px-6 py-2.5 font-bold text-white shadow hover:bg-brand-dark"
             >
-              How to Apply
+              Apply Now
             </a>
           </nav>
           <a
-            href="#apply"
+            href="#apply-form"
             className="rounded-full bg-brand px-5 py-2 text-sm font-bold text-white md:hidden"
           >
             Apply
@@ -218,10 +191,10 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <a
-                href="#apply"
+                href="#apply-form"
                 className="rounded-full bg-brand px-8 py-4 font-bold text-white shadow-lg shadow-brand/30 transition hover:-translate-y-0.5 hover:bg-brand-dark"
               >
-                How to Apply
+                Apply Now
               </a>
               <a
                 href="#learn"
@@ -397,7 +370,8 @@ export default function Home() {
                 How to Apply
               </span>
               <p className="mt-4 text-lg leading-snug text-white">
-                Send us a message through our Facebook page or application link.
+                Fill in the application form below. Your details will be sent
+                to us on WhatsApp.
               </p>
             </div>
           </div>
@@ -407,44 +381,46 @@ export default function Home() {
               Application details and commencement date will be announced
               shortly.
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-              {APPLY_URL && (
-                <a
-                  href={APPLY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex rounded-full bg-brand px-8 py-4 font-bold text-white shadow-lg shadow-brand/30 transition hover:-translate-y-0.5 hover:bg-brand-dark"
-                >
-                  Apply Now
-                </a>
-              )}
-              {FACEBOOK_URL && (
-                <a
-                  href={FACEBOOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex rounded-full bg-gold px-8 py-4 font-bold text-cocoa shadow-lg transition hover:-translate-y-0.5 hover:bg-gold-light"
-                >
-                  Message us on Facebook
-                </a>
-              )}
-              <WhatsAppButton />
-            </div>
+            {(APPLY_URL || FACEBOOK_URL) && (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+                {APPLY_URL && (
+                  <a
+                    href={APPLY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex rounded-full bg-brand px-8 py-4 font-bold text-white shadow-lg shadow-brand/30 transition hover:-translate-y-0.5 hover:bg-brand-dark"
+                  >
+                    Apply Now
+                  </a>
+                )}
+                {FACEBOOK_URL && (
+                  <a
+                    href={FACEBOOK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex rounded-full bg-gold px-8 py-4 font-bold text-cocoa shadow-lg transition hover:-translate-y-0.5 hover:bg-gold-light"
+                  >
+                    Message us on Facebook
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* APPLICATION FORM */}
-      <section id="apply-form" className="bg-white pb-24 pt-20">
+      {/* APPLICATION FORM → WhatsApp */}
+      <section id="apply-form" className="scroll-mt-16 bg-white pb-24 pt-20">
         <div className="mx-auto max-w-3xl px-5">
           <div className="mb-8 text-center">
             <SectionPill>Apply now</SectionPill>
             <p className="mt-5 text-lg text-cocoa/85">
-              Fill in the form below. Only 20 committed participants will be
-              selected for the first cohort.
+              Fill in the form below and tap Submit. WhatsApp will open with
+              your details ready to send. Only 20 committed participants will
+              be selected for the first cohort.
             </p>
           </div>
-          <ApplicationForm />
+          <ApplicationForm whatsappNumber={WHATSAPP_NUMBER} />
         </div>
       </section>
 
@@ -466,17 +442,6 @@ export default function Home() {
           © <CurrentYear /> VIPAN. All rights reserved.
         </p>
       </footer>
-
-      {/* Floating WhatsApp button */}
-      <a
-        href={WHATSAPP_HREF}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with VIPAN on WhatsApp"
-        className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-xl shadow-black/25 transition hover:scale-110 sm:h-16 sm:w-16"
-      >
-        <WhatsAppIcon className="h-8 w-8 sm:h-9 sm:w-9" />
-      </a>
     </main>
   );
 }
